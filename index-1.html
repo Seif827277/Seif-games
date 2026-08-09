@@ -1,0 +1,16 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seif Games</title>
+<style>body{font-family:Arial;background:#06170f;color:#fff;margin:0}.w{max-width:800px;margin:auto;padding:18px}.c{background:#ffffff12;border:1px solid #ffffff22;border-radius:16px;padding:18px;margin:12px 0}input,button{padding:12px;border-radius:10px;margin:5px}input{background:#03100a;color:#fff;border:1px solid #ffffff33}button{background:#20d477;border:0;font-weight:bold}.hidden{display:none}.code{font-size:32px;text-align:center}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.player{text-align:center}.price{font-size:36px;color:#ffd34d}.timer{font-size:24px;color:#ffd34d}@media(max-width:600px){.grid{grid-template-columns:1fr}}</style>
+<div class=w><h1>⚽ Seif Games</h1><div id=home class=c><div class=grid><div><h3>إنشاء غرفة</h3><input id=hn placeholder="اسمك"><button onclick=create()>إنشاء</button></div><div><h3>دخول غرفة</h3><input id=gn placeholder="اسمك"><input id=rc placeholder="كود الغرفة"><button onclick=join()>دخول</button></div></div></div>
+<div id=lobby class="c hidden"><h2>🟢 ساحة الانتظار</h2><div id=code class=code></div><div id=plist></div><button id=startbtn onclick=start()>🚀 بدء المزاد</button></div>
+<div id=game class="hidden"><div class=c>💰 <b><span id=money>200</span>M</b> | ⏱️ <span id=timer class=timer>15</span></div><div class="c player"><h2 id=pname></h2><div id=pos></div><div id=rating></div><div class=price><span id=bid>1</span>M</div><div>أعلى مزايد: <span id=high>لا أحد</span></div><button onclick=bid()>💰 +1M</button><button onclick=skip()>⏭️ تخطي</button></div><div class=c><h3>تشكيلتك</h3><div id=team></div></div></div>
+<div id=done class="c hidden"><h2>🏆 انتهى المزاد</h2></div></div>
+<script src="/socket.io/socket.io.js"></script><script>
+const s=io();let my=null,deadline=0;
+const $=x=>document.getElementById(x);function view(x){["home","lobby","game","done"].forEach(i=>$(i).classList.toggle("hidden",i!==x))}
+function create(){s.emit("create",{name:$("hn").value||"لاعب 1"})}function join(){s.emit("join",{code:$("rc").value,name:$("gn").value||"لاعب 2"})}function start(){s.emit("start")}function bid(){s.emit("bid")}function skip(){s.emit("skip")}
+s.on("created",c=>{ $("code").textContent=c;view("lobby")});s.on("joined",c=>{$("code").textContent=c;view("lobby")});
+s.on("room",r=>{$("plist").innerHTML=r.players.map(p=>`<div class=c>👤 ${p.name} — 💰 ${p.money}M — فريقه ${p.team}/11</div>`).join("");$("startbtn").style.display=r.players.length===2?"inline-block":"none";let me=r.players.find(p=>p.id===s.id);if(me){$("money").textContent=me.money}});
+s.on("auction",x=>{view("game");deadline=x.deadline;$("pname").textContent=x.player[0];$("pos").textContent=x.player[1];$("rating").textContent="⭐ "+x.player[2];$("bid").textContent=x.bid;$("high").textContent=x.high===s.id?"أنت":"الخصم"});
+s.on("finished",()=>view("done"));s.on("errorMsg",m=>alert(m));
+setInterval(()=>{$("timer").textContent=Math.max(0,Math.ceil((deadline-Date.now())/1000))},100);
+</script></html>
